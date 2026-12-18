@@ -24,6 +24,19 @@ final class PolicyEvaluated
 
     ) {}
 
+    /**
+     * Whether the messages passed DMARC, that is when at least one between DKIM and SPF passed.
+     *
+     * This does not tell how the receiver handled the messages, see $disposition.
+     *
+     * @see RFC 9990, Section 3.1.1.9
+     */
+    public function passed(): bool
+    {
+        return $this->dkim === DmarcResultType::PASS
+            || $this->spf === DmarcResultType::PASS;
+    }
+
     public static function fromArray(array $policy): self
     {
         $reasons = $policy['reason'] ?? [];

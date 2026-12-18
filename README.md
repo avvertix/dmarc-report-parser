@@ -51,6 +51,7 @@ foreach ($report->records as $record) {
     $record->row->source_ip;                                  // '255.255.255.253'
     $record->row->count;                                      // 7
     $record->row->policy_evaluated->disposition->value;       // 'none', 'quarantine', 'reject' or 'pass'
+    $record->row->policy_evaluated->passed();                 // true when DKIM or SPF passed
     $record->identifiers->header_from;                        // 'a-domain.localhost'
 }
 ```
@@ -201,16 +202,15 @@ other property is snake case to match the XML; and the override reasons in `Poli
 
 ```php
 use Avvertix\DmarcReportParser\Data\DispositionType;
-use Avvertix\DmarcReportParser\Data\DmarcResultType;
 
 // How many messages does this report cover?
 $messages = array_sum(array_map(fn ($record) => $record->row->count, $report->records));
 
-// Which messages failed DMARC on both mechanisms? These are the ones worth investigating
+// Which messages failed DMARC? These are the ones worth investigating.
+// DMARC passes when DKIM or SPF passes and is aligned with the From domain.
 $failing = array_filter(
     $report->records,
-    fn ($record) => $record->row->policy_evaluated->dkim === DmarcResultType::FAIL
-        && $record->row->policy_evaluated->spf === DmarcResultType::FAIL
+    fn ($record) => ! $record->row->policy_evaluated->passed()
 );
 
 // Which messages were actually quarantined or rejected?

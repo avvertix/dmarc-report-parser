@@ -92,3 +92,29 @@ it('handle reason with comment', function () {
         ->type->toEqual(PolicyOverrideType::OTHER)
         ->comment->toEqual('a comment');
 });
+
+it('passes when dkim or spf passes', function (string $dkim, string $spf, bool $expected) {
+    $policy = PolicyEvaluated::fromArray([
+        'disposition' => 'none',
+        'dkim' => $dkim,
+        'spf' => $spf,
+    ]);
+
+    expect($policy->passed())->toBe($expected);
+})->with([
+    'both pass' => ['pass', 'pass', true],
+    'only dkim passes' => ['pass', 'fail', true],
+    'only spf passes' => ['fail', 'pass', true],
+    'both fail' => ['fail', 'fail', false],
+]);
+
+it('does not consider the disposition to tell if dmarc passed', function (string $disposition) {
+    $results = fn (string $result) => PolicyEvaluated::fromArray([
+        'disposition' => $disposition,
+        'dkim' => $result,
+        'spf' => $result,
+    ]);
+
+    expect($results('pass')->passed())->toBeTrue()
+        ->and($results('fail')->passed())->toBeFalse();
+})->with(['none', 'quarantine', 'reject', 'pass']);

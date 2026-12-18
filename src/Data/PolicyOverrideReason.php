@@ -15,6 +15,9 @@ final class PolicyOverrideReason
 
     ) {}
 
+    /**
+     * @param  array<string, mixed>  $policy
+     */
     public static function fromArray(array $policy): self
     {
         return new self(

@@ -37,6 +37,9 @@ final class PolicyEvaluated
             || $this->spf === DmarcResultType::PASS;
     }
 
+    /**
+     * @param  array<string, mixed>  $policy
+     */
     public static function fromArray(array $policy): self
     {
         $reasons = $policy['reason'] ?? [];
@@ -49,7 +52,7 @@ final class PolicyEvaluated
             disposition: DispositionType::from($policy['disposition'] ?? ''),
             dkim: DmarcResultType::from($policy['dkim'] ?? ''),
             spf: DmarcResultType::from($policy['spf'] ?? ''),
-            reasons: empty($reasons) ? [] : array_map(fn ($item) => PolicyOverrideReason::fromArray($item), $reasons),
+            reasons: empty($reasons) ? [] : array_map(fn (array $item) => PolicyOverrideReason::fromArray($item), $reasons),
         );
     }
 }

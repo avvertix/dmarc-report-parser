@@ -33,6 +33,7 @@ final class Record
     ) {}
 
     /**
+     * @param  array<string, mixed>  $record
      * @param  array<string, string>  $namespaces  the report's namespace declarations, used to resolve extension prefixes
      */
     public static function fromArray(array $record, array $namespaces = []): self

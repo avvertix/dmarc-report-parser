@@ -31,6 +31,9 @@ final class DkimAuthResult
 
     ) {}
 
+    /**
+     * @param  array<string, mixed>  $result
+     */
     public static function fromArray(array $result): self
     {
         return new self(

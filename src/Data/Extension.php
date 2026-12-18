@@ -28,6 +28,8 @@ final class Extension
          *
          * A string for a simple element, or an array when the extension nests
          * further elements, which RFC 9990 Appendix A permits.
+         *
+         * @var string|array<array-key, mixed>
          */
         public readonly string|array $content,
 

@@ -131,6 +131,7 @@ A few differences with respect to the spec:
 
 - Report generator metadata are directly accessible from the `DmarcReport` class and not encapsulated in an object
 - Records are exposed using the `records` (array) property
+- Empty records, where every element is blank and the count is zero or missing, are skipped. `records` may be empty
 - When the spec report an element to be available multiple times we represent it as an array property
 
 ```

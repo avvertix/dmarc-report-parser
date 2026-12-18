@@ -167,7 +167,10 @@ final class DmarcReportParser
 
         $namespaces = $this->namespaceDeclarations($reader);
 
-        $records = array_map(fn ($item) => Record::fromArray($item, $namespaces), $reader->value('feedback.record')->get());
+        $records = array_map(
+            fn (array $item) => Record::fromArray($item, $namespaces),
+            array_values(array_filter($reader->value('feedback.record')->get(), fn (array|string $item) => ! $this->isEmptyRecord($item))),
+        );
 
         return new DmarcReport(
             version: $version,
@@ -187,6 +190,32 @@ final class DmarcReportParser
             extensions: Extension::listFromArray($reader->value('feedback.extension')->first() ?? [], $namespaces),
 
         );
+    }
+
+    /**
+     * Whether a record element carries no data at all.
+     *
+     * A report may contain a placeholder record, with every element blank and a
+     * count of zero. It describes no messages, so it is skipped. A record that is
+     * only partially blank, or that counts messages, is not empty: it is
+     * malformed and must keep failing.
+     *
+     * @param  array<string, mixed>|string  $record
+     */
+    private function isEmptyRecord(array|string $record): bool
+    {
+        if (is_array($record) && is_array($record['row'] ?? null) && ($record['row']['count'] ?? null) === '0') {
+            unset($record['row']['count']);
+        }
+
+        $values = [$record];
+        $empty = true;
+
+        array_walk_recursive($values, function (mixed $value) use (&$empty): void {
+            $empty = $empty && trim((string) $value) === '';
+        });
+
+        return $empty;
     }
 
     /**

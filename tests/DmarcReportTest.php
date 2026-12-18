@@ -87,6 +87,90 @@ it('can parse xml file with missing elements', function () {
         ->toContainOnlyInstancesOf(Record::class);
 });
 
+it('can parse xml file with empty record', function () {
+    $dmarc = new DmarcReportParser;
+
+    $report = $dmarc->fromFile('./tests/fixtures/dmarc-empty-record.xml');
+
+    expect($report)
+        ->toBeInstanceOf(DmarcReport::class);
+
+    expect($report->version)
+        ->toEqual('1.0');
+
+    expect($report->org_name)
+        ->toEqual('Enterprise Outlook');
+
+    expect($report->email)
+        ->toEqual('dmarcreport@microsoft.com');
+
+    expect($report->report_id)
+        ->toEqual('17265e8a413a4989bc4eef2c46ef08d0');
+
+    expect($report->date_range)
+        ->toBeInstanceOf(DateRange::class)
+        ->begin->toEqual(new DateTimeImmutable('2024-11-25 0:00:00', new DateTimeZone('UTC')))
+        ->end->toEqual(new DateTimeImmutable('2024-11-26 0:00:00', new DateTimeZone('UTC')));
+
+    expect($report->publishedPolicy)
+        ->toBeInstanceOf(Policy::class)
+        ->domain->toEqual('a-domain.localhost');
+
+    expect($report->extra_contact_info)
+        ->toBeEmpty();
+
+    expect($report->error)
+        ->toBeEmpty();
+
+    expect($report->records)
+        ->toHaveCount(1)
+        ->toContainOnlyInstancesOf(Record::class);
+
+    expect($report->records[0]->row)
+        ->source_ip->toEqual('255.255.255.253')
+        ->count->toEqual(1);
+});
+
+function reportWithRecord(string $record): string
+{
+    $xml = file_get_contents('./tests/fixtures/dmarc-missing-elements.xml');
+
+    return preg_replace('/<record>.*<\/record>/s', $record, $xml);
+}
+
+function blankRecord(string $sourceIp = '', string $count = '0'): string
+{
+    return <<<XML
+    <record>
+        <row>
+            <source_ip>{$sourceIp}</source_ip>
+            <count>{$count}</count>
+            <policy_evaluated><disposition></disposition><dkim></dkim><spf></spf></policy_evaluated>
+        </row>
+        <identifiers><header_from></header_from></identifiers>
+        <auth_results><spf><domain></domain><result></result></spf></auth_results>
+    </record>
+    XML;
+}
+
+it('has no records when the only record is empty', function (string $record) {
+    $report = (new DmarcReportParser)->fromString(reportWithRecord($record));
+
+    expect($report->records)->toBe([]);
+})->with([
+    'self closing' => '<record/>',
+    'whitespace only' => "<record>\n  </record>",
+    'empty sections' => '<record><row/><identifiers/><auth_results/></record>',
+    'blank values and zero count' => fn () => blankRecord(),
+]);
+
+it('still fails on a malformed record that is not empty', function (string $sourceIp, string $count) {
+    (new DmarcReportParser)->fromString(reportWithRecord(blankRecord($sourceIp, $count)));
+})->with([
+    'counts messages' => ['', '5'],
+    'has a source ip' => ['255.255.255.253', '0'],
+])->throws(ValueError::class);
+
 it('can parse zip file', function () {
     $dmarc = new DmarcReportParser;
 

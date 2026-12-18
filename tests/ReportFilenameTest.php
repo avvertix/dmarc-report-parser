@@ -55,6 +55,13 @@ it('reads a hyphenated uuid as the unique id', function () {
     expect($filename)->unique_id->toEqual('1a0d5f3e-9c2b-4d7a-8e1f-2b3c4d5e6f70');
 });
 
+it('returns null for a timestamp that is not usable', function (string $filename) {
+    expect(ReportFilename::parse($filename))->toBeNull();
+})->with([
+    'out of range' => 'mail.receiver.example!example.com!1013662812!99999999999999999999999.xml',
+    'zero' => 'mail.receiver.example!example.com!0!1013749130.xml',
+]);
+
 it('returns null for a range whose end precedes its begin', function () {
     // The name fits the grammar but the window is nonsense, so there is still no
     // usable information. A caller on the ingestion path should not have to

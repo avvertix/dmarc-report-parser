@@ -12,6 +12,7 @@ use Avvertix\DmarcReportParser\Exception\InvalidRecordException;
 use Avvertix\DmarcReportParser\Exception\UnsupportedFormatException;
 use InvalidArgumentException;
 use RuntimeException;
+use Saloon\XmlWrangler\Data\Element;
 use Saloon\XmlWrangler\XmlReader;
 use Symfony\Component\Mime\MimeTypes;
 use Throwable;
@@ -249,7 +250,11 @@ final class DmarcReportParser
     {
         $root = $reader->element('feedback')->first();
 
-        return $root === null ? [] : array_filter(
+        if (! $root instanceof Element) {
+            return [];
+        }
+
+        return array_filter(
             $root->getAttributes(),
             fn (string $name) => str_starts_with($name, 'xmlns'),
             ARRAY_FILTER_USE_KEY,

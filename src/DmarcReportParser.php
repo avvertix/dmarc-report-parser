@@ -248,6 +248,7 @@ final class DmarcReportParser
      */
     private function namespaceDeclarations(XmlReader $reader): array
     {
+        /** @var Element|null $root first() is documented as never null before xml-wrangler 1.4, but it can be */
         $root = $reader->element('feedback')->first();
 
         if (! $root instanceof Element) {

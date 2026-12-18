@@ -19,8 +19,10 @@ final class ParserConfiguration
      * Instantiate a ParserConfiguration
      *
      * @param  int  $maxDecompressedBytes  Maximum size a compressed report is allowed to expand to
+     * @param  bool  $skipInvalidRecords  Skip the records that are not valid, counting them in the report, instead of throwing an InvalidRecordException
      */
     public function __construct(
         public int $maxDecompressedBytes = self::DEFAULT_MAX_DECOMPRESSED_BYTES,
+        public bool $skipInvalidRecords = false,
     ) {}
 }

@@ -38,9 +38,9 @@ final class Record
     public static function fromArray(array $record, array $namespaces = []): self
     {
         return new self(
-            row: Row::fromArray($record['row']),
-            identifiers: Identifier::fromArray($record['identifiers']),
-            auth_results: AuthResult::fromArray($record['auth_results']),
+            row: Row::fromArray($record['row'] ?? null),
+            identifiers: Identifier::fromArray($record['identifiers'] ?? null),
+            auth_results: AuthResult::fromArray($record['auth_results'] ?? null),
             extensions: Extension::listFromArray($record, $namespaces),
         );
     }

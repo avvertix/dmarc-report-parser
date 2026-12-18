@@ -8,11 +8,13 @@ use Avvertix\DmarcReportParser\Data\Extension;
 use Avvertix\DmarcReportParser\Data\Policy;
 use Avvertix\DmarcReportParser\Data\Record;
 use Avvertix\DmarcReportParser\Exception\DecompressionLimitException;
+use Avvertix\DmarcReportParser\Exception\InvalidRecordException;
 use Avvertix\DmarcReportParser\Exception\UnsupportedFormatException;
 use InvalidArgumentException;
 use RuntimeException;
 use Saloon\XmlWrangler\XmlReader;
 use Symfony\Component\Mime\MimeTypes;
+use Throwable;
 use ZipArchive;
 
 final class DmarcReportParser
@@ -52,6 +54,7 @@ final class DmarcReportParser
      *
      * @throws DecompressionLimitException when the file expands beyond the configured cap
      * @throws UnsupportedFormatException when the file is not xml, zip or gzip
+     * @throws InvalidRecordException when a record is invalid, unless configured to skip invalid records
      */
     public function fromFile(string $path): DmarcReport
     {
@@ -110,6 +113,8 @@ final class DmarcReportParser
 
     /**
      * Parse a DMARC report from a XML string representing the report content
+     *
+     * @throws InvalidRecordException when a record is invalid, unless configured to skip invalid records
      */
     public function fromString(string $xml): DmarcReport
     {
@@ -167,10 +172,7 @@ final class DmarcReportParser
 
         $namespaces = $this->namespaceDeclarations($reader);
 
-        $records = array_map(
-            fn (array $item) => Record::fromArray($item, $namespaces),
-            array_values(array_filter($reader->value('feedback.record')->get(), fn (array|string $item) => ! $this->isEmptyRecord($item))),
-        );
+        [$records, $skippedRecords] = $this->parseRecords($reader->value('feedback.record')->get(), $namespaces);
 
         return new DmarcReport(
             version: $version,
@@ -188,34 +190,38 @@ final class DmarcReportParser
             error: $metadata['error'] ?? null,
             generator: $metadata['generator'] ?? null,
             extensions: Extension::listFromArray($reader->value('feedback.extension')->first() ?? [], $namespaces),
+            skipped_records: $skippedRecords,
 
         );
     }
 
     /**
-     * Whether a record element carries no data at all.
+     * Build the records of a report.
      *
-     * A report may contain a placeholder record, with every element blank and a
-     * count of zero. It describes no messages, so it is skipped. A record that is
-     * only partially blank, or that counts messages, is not empty: it is
-     * malformed and must keep failing.
+     * @param  array<array-key, mixed>  $items
+     * @param  array<string, string>  $namespaces
+     * @return array{list<Record>, int} the valid records and the number of skipped ones
      *
-     * @param  array<string, mixed>|string  $record
+     * @throws InvalidRecordException when a record is invalid and the configuration does not allow skipping it
      */
-    private function isEmptyRecord(array|string $record): bool
+    private function parseRecords(array $items, array $namespaces): array
     {
-        if (is_array($record) && is_array($record['row'] ?? null) && ($record['row']['count'] ?? null) === '0') {
-            unset($record['row']['count']);
+        $records = [];
+        $skipped = 0;
+
+        foreach (array_values($items) as $index => $item) {
+            try {
+                $records[] = Record::fromArray($item, $namespaces);
+            } catch (Throwable $cause) {
+                if (! $this->configuration->skipInvalidRecords) {
+                    throw new InvalidRecordException($index + 1, $cause);
+                }
+
+                $skipped++;
+            }
         }
 
-        $values = [$record];
-        $empty = true;
-
-        array_walk_recursive($values, function (mixed $value) use (&$empty): void {
-            $empty = $empty && trim((string) $value) === '';
-        });
-
-        return $empty;
+        return [$records, $skipped];
     }
 
     /**

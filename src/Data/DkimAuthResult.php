@@ -34,8 +34,8 @@ final class DkimAuthResult
     public static function fromArray(array $result): self
     {
         return new self(
-            domain: $result['domain'],
-            result: DkimResult::from($result['result']),
+            domain: $result['domain'] ?? null,
+            result: DkimResult::from($result['result'] ?? ''),
             selector: $result['selector'] ?? null,
             human_result: $result['human_result'] ?? null,
         );

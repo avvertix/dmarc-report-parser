@@ -88,5 +88,13 @@ final class DmarcReport
          */
         public readonly array $extensions = [],
 
+        /**
+         * The number of invalid records left out of the records list.
+         *
+         * Not defined by any RFC. Always 0 unless the parser is configured to
+         * skip invalid records.
+         */
+        public readonly int $skipped_records = 0,
+
     ) {}
 }

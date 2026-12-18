@@ -33,9 +33,9 @@ final class PolicyEvaluated
         }
 
         return new self(
-            disposition: DispositionType::from($policy['disposition']),
-            dkim: DmarcResultType::from($policy['dkim']),
-            spf: DmarcResultType::from($policy['spf']),
+            disposition: DispositionType::from($policy['disposition'] ?? ''),
+            dkim: DmarcResultType::from($policy['dkim'] ?? ''),
+            spf: DmarcResultType::from($policy['spf'] ?? ''),
             reasons: empty($reasons) ? [] : array_map(fn ($item) => PolicyOverrideReason::fromArray($item), $reasons),
         );
     }

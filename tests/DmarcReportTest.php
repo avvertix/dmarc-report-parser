@@ -5,7 +5,9 @@ use Avvertix\DmarcReportParser\Data\DmarcReport;
 use Avvertix\DmarcReportParser\Data\Policy;
 use Avvertix\DmarcReportParser\Data\Record;
 use Avvertix\DmarcReportParser\DmarcReportParser;
+use Avvertix\DmarcReportParser\Exception\InvalidRecordException;
 use Avvertix\DmarcReportParser\Exception\UnsupportedFormatException;
+use Avvertix\DmarcReportParser\ParserConfiguration;
 
 it('can parse xml file', function () {
     $dmarc = new DmarcReportParser;
@@ -88,7 +90,7 @@ it('can parse xml file with missing elements', function () {
 });
 
 it('can parse xml file with empty record', function () {
-    $dmarc = new DmarcReportParser;
+    $dmarc = new DmarcReportParser(new ParserConfiguration(skipInvalidRecords: true));
 
     $report = $dmarc->fromFile('./tests/fixtures/dmarc-empty-record.xml');
 
@@ -126,6 +128,9 @@ it('can parse xml file with empty record', function () {
         ->toHaveCount(1)
         ->toContainOnlyInstancesOf(Record::class);
 
+    expect($report->skipped_records)
+        ->toBe(1);
+
     expect($report->records[0]->row)
         ->source_ip->toEqual('255.255.255.253')
         ->count->toEqual(1);
@@ -153,23 +158,45 @@ function blankRecord(string $sourceIp = '', string $count = '0'): string
     XML;
 }
 
-it('has no records when the only record is empty', function (string $record) {
-    $report = (new DmarcReportParser)->fromString(reportWithRecord($record));
-
-    expect($report->records)->toBe([]);
-})->with([
+dataset('invalid records', [
     'self closing' => '<record/>',
     'whitespace only' => "<record>\n  </record>",
     'empty sections' => '<record><row/><identifiers/><auth_results/></record>',
+    'missing sections' => '<record><row><source_ip>255.255.255.253</source_ip></row></record>',
     'blank values and zero count' => fn () => blankRecord(),
+    'blank values counting messages' => fn () => blankRecord(count: '5'),
+    'blank values with a source ip' => fn () => blankRecord(sourceIp: '255.255.255.253'),
+    'missing count' => '<record><row><source_ip>255.255.255.253</source_ip><policy_evaluated><disposition>none</disposition><dkim>pass</dkim><spf>pass</spf></policy_evaluated></row><identifiers><header_from>a-domain.localhost</header_from></identifiers><auth_results><spf><domain>a-domain.localhost</domain><result>pass</result></spf></auth_results></record>',
+    'missing spf result' => '<record><row><source_ip>255.255.255.253</source_ip><count>1</count><policy_evaluated><disposition>none</disposition><dkim>pass</dkim><spf>pass</spf></policy_evaluated></row><identifiers><header_from>a-domain.localhost</header_from></identifiers><auth_results><spf><domain>a-domain.localhost</domain></spf></auth_results></record>',
 ]);
 
-it('still fails on a malformed record that is not empty', function (string $sourceIp, string $count) {
-    (new DmarcReportParser)->fromString(reportWithRecord(blankRecord($sourceIp, $count)));
-})->with([
-    'counts messages' => ['', '5'],
-    'has a source ip' => ['255.255.255.253', '0'],
-])->throws(ValueError::class);
+it('throws on an invalid record', function (string $record) {
+    (new DmarcReportParser)->fromString(reportWithRecord($record));
+})->with('invalid records')->throws(InvalidRecordException::class, 'Invalid record found at position [1] in the report.');
+
+it('skips and counts invalid records when configured', function (string $record) {
+    $dmarc = new DmarcReportParser(new ParserConfiguration(skipInvalidRecords: true));
+
+    $report = $dmarc->fromString(reportWithRecord($record));
+
+    expect($report->records)->toBe([])
+        ->and($report->skipped_records)->toBe(1);
+})->with('invalid records');
+
+it('reports position and cause of an invalid record', function () {
+    $valid = '<record><row><source_ip>255.255.255.253</source_ip><count>1</count><policy_evaluated><disposition>none</disposition><dkim>pass</dkim><spf>pass</spf></policy_evaluated></row><identifiers><header_from>a-domain.localhost</header_from></identifiers><auth_results><spf><domain>a-domain.localhost</domain><result>pass</result></spf></auth_results></record>';
+
+    try {
+        (new DmarcReportParser)->fromString(reportWithRecord($valid.blankRecord()));
+    } catch (InvalidRecordException $exception) {
+        expect($exception->position)->toBe(2)
+            ->and($exception->getPrevious())->toBeInstanceOf(ValueError::class);
+
+        return;
+    }
+
+    $this->fail('Expected an InvalidRecordException.');
+});
 
 it('can parse zip file', function () {
     $dmarc = new DmarcReportParser;

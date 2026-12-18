@@ -158,7 +158,7 @@ A few differences with respect to the spec:
 
 ```
 DmarcReport
-├── version              string              '1.0'
+├── version              string              as reported, '1.0' when missing
 ├── org_name             string              who generated the report
 ├── email                string              contact for the generator
 ├── report_id            string              unique per report, used to detect duplicates
@@ -298,6 +298,7 @@ RFC 9990 deprecate or remove few fields and values. Other behaviour worth knowin
 - `PolicyOverrideType` keeps `FORWARDED` and `SAMPLED_OUT`, which RFC 9990 removed, and gained
   `POLICY_TEST_MODE`. An unrecognised value becomes `UNKNOWN` instead of throwing, as do unrecognised
   `DiscoveryMethod` and `TestingMode` values, so a later revision adding one does not break parsing.
+- `version` can be any decimal number. Both RFCs require `1.0`, but some reporters send a different value. `1.0` is assumed when the element is missing, while a value that is not a decimal throws an `InvalidArgumentException`.
 - `report_id` is never rejected. RFC 9990 gives it an ABNF, but malformed identifiers are common and
   the raw value always reaches the caller.
 

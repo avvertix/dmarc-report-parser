@@ -35,6 +35,11 @@ final class DmarcReportParser
      */
     private const int READ_CHUNK_BYTES = 8192;
 
+    /**
+     * The lexical form of xs:decimal
+     */
+    private const string DECIMAL_PATTERN = '/^[+-]?(\d+(\.\d*)?|\.\d+)$/D';
+
     private readonly ParserConfiguration $configuration;
 
     /**
@@ -54,6 +59,7 @@ final class DmarcReportParser
      *
      * @throws DecompressionLimitException when the file expands beyond the configured cap
      * @throws UnsupportedFormatException when the file is not xml, zip or gzip
+     * @throws InvalidArgumentException when the version is present but is not a decimal number
      * @throws InvalidRecordException when a record is invalid, unless configured to skip invalid records
      */
     public function fromFile(string $path): DmarcReport
@@ -114,6 +120,7 @@ final class DmarcReportParser
     /**
      * Parse a DMARC report from a XML string representing the report content
      *
+     * @throws InvalidArgumentException when the version is present but is not a decimal number
      * @throws InvalidRecordException when a record is invalid, unless configured to skip invalid records
      */
     public function fromString(string $xml): DmarcReport
@@ -162,10 +169,13 @@ final class DmarcReportParser
 
     private function parseXmlReport(XmlReader $reader): DmarcReport
     {
-        $version = $reader->value('feedback.version')->first() ?? '1.0'; // assuming version 1.0 if not specified
+        // As RFC9990 makes it optional in the XML schema
+        // we just populate with a default value or what we found.
+        $version = trim($reader->value('feedback.version')->first() ?? '1.0');
 
-        if ($version !== '1' && version_compare($version, '1.0', '!=')) {
-            throw new InvalidArgumentException("Unexpected version identifier found. Expected 1.0, found [{$version}]");
+        // We validate only that is a decimal number according to the XML schema
+        if (preg_match(self::DECIMAL_PATTERN, $version) !== 1) {
+            throw new InvalidArgumentException("Invalid version identifier found. Expected a decimal number, found [{$version}]");
         }
 
         $metadata = $reader->value('feedback.report_metadata')->sole();

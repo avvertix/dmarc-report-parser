@@ -18,7 +18,8 @@ beforeEach(function () {
 
 it('refuses a gzip file that expands beyond the cap', function () {
     $cap = 64 * 1024;
-    $path = Archives::gzip('exceeds-cap.xml.gz', 32 * 1024 * 1024);
+    $expansion = 32 * 1024 * 1024;
+    $path = Archives::gzip('exceeds-cap.xml.gz', $expansion);
 
     $dmarc = new DmarcReportParser(new ParserConfiguration(maxDecompressedBytes: $cap));
 
@@ -29,11 +30,12 @@ it('refuses a gzip file that expands beyond the cap', function () {
             ->toThrow(DecompressionLimitException::class);
     });
 
-    // Thirty two megabytes of expansion must cost no more than a real report
-    // plus the cap: a guard that buffers everything and measures afterwards
-    // allocates the full expansion and fails here.
+    // A guard that buffers everything and measures afterwards allocates the full
+    // expansion and fails here. The margin is a fraction of the expansion, not of
+    // the cap: most of the memory is used by fileinfo to detect the mime type, and
+    // that varies by more than the cap across files, platforms and PHP versions.
     expect($expandingTheBomb)
-        ->toBeLessThan($parsingARealReport + $cap * 10);
+        ->toBeLessThan($parsingARealReport + $expansion / 4);
 });
 
 it('refuses a gzip file whose trailer understates the expansion', function () {
@@ -47,7 +49,8 @@ it('refuses a gzip file whose trailer understates the expansion', function () {
 
 it('refuses a zip file that expands beyond the cap', function () {
     $cap = 64 * 1024;
-    $path = Archives::zip('exceeds-cap.zip', 32 * 1024 * 1024);
+    $expansion = 32 * 1024 * 1024;
+    $path = Archives::zip('exceeds-cap.zip', $expansion);
 
     $dmarc = new DmarcReportParser(new ParserConfiguration(maxDecompressedBytes: $cap));
 
@@ -59,7 +62,7 @@ it('refuses a zip file that expands beyond the cap', function () {
     });
 
     expect($expandingTheBomb)
-        ->toBeLessThan($parsingARealReport + $cap * 10);
+        ->toBeLessThan($parsingARealReport + $expansion / 4);
 });
 
 it('refuses a zip file whose declared size understates the expansion', function () {

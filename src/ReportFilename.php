@@ -4,6 +4,7 @@ namespace Avvertix\DmarcReportParser;
 
 use Avvertix\DmarcReportParser\Data\DateRange;
 use DateRangeError;
+use InvalidArgumentException;
 
 /**
  * The standardized filename of an aggregate report attachment.
@@ -81,7 +82,7 @@ final class ReportFilename
                 'begin' => $parts['begin'],
                 'end' => $parts['end'],
             ]);
-        } catch (DateRangeError) {
+        } catch (DateRangeError|InvalidArgumentException) {
             return null;
         }
 

@@ -8,11 +8,13 @@ use Avvertix\DmarcReportParser\Data\Extension;
 use Avvertix\DmarcReportParser\Data\Policy;
 use Avvertix\DmarcReportParser\Data\Record;
 use Avvertix\DmarcReportParser\Exception\DecompressionLimitException;
+use Avvertix\DmarcReportParser\Exception\InvalidRecordException;
 use Avvertix\DmarcReportParser\Exception\UnsupportedFormatException;
 use InvalidArgumentException;
 use RuntimeException;
 use Saloon\XmlWrangler\XmlReader;
 use Symfony\Component\Mime\MimeTypes;
+use Throwable;
 use ZipArchive;
 
 final class DmarcReportParser
@@ -52,6 +54,7 @@ final class DmarcReportParser
      *
      * @throws DecompressionLimitException when the file expands beyond the configured cap
      * @throws UnsupportedFormatException when the file is not xml, zip or gzip
+     * @throws InvalidRecordException when a record is invalid, unless configured to skip invalid records
      */
     public function fromFile(string $path): DmarcReport
     {
@@ -110,6 +113,8 @@ final class DmarcReportParser
 
     /**
      * Parse a DMARC report from a XML string representing the report content
+     *
+     * @throws InvalidRecordException when a record is invalid, unless configured to skip invalid records
      */
     public function fromString(string $xml): DmarcReport
     {
@@ -167,7 +172,7 @@ final class DmarcReportParser
 
         $namespaces = $this->namespaceDeclarations($reader);
 
-        $records = array_map(fn ($item) => Record::fromArray($item, $namespaces), $reader->value('feedback.record')->get());
+        [$records, $skippedRecords] = $this->parseRecords($reader->value('feedback.record')->get(), $namespaces);
 
         return new DmarcReport(
             version: $version,
@@ -185,8 +190,38 @@ final class DmarcReportParser
             error: $metadata['error'] ?? null,
             generator: $metadata['generator'] ?? null,
             extensions: Extension::listFromArray($reader->value('feedback.extension')->first() ?? [], $namespaces),
+            skipped_records: $skippedRecords,
 
         );
+    }
+
+    /**
+     * Build the records of a report.
+     *
+     * @param  array<array-key, mixed>  $items
+     * @param  array<string, string>  $namespaces
+     * @return array{list<Record>, int} the valid records and the number of skipped ones
+     *
+     * @throws InvalidRecordException when a record is invalid and the configuration does not allow skipping it
+     */
+    private function parseRecords(array $items, array $namespaces): array
+    {
+        $records = [];
+        $skipped = 0;
+
+        foreach (array_values($items) as $index => $item) {
+            try {
+                $records[] = Record::fromArray($item, $namespaces);
+            } catch (Throwable $cause) {
+                if (! $this->configuration->skipInvalidRecords) {
+                    throw new InvalidRecordException($index + 1, $cause);
+                }
+
+                $skipped++;
+            }
+        }
+
+        return [$records, $skipped];
     }
 
     /**

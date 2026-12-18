@@ -123,6 +123,29 @@ foreach ($report->records as $record) {
 }
 ```
 
+### Invalid records
+
+A record that misses a required element or holds a value that is not allowed, for example an empty `<disposition>`,
+makes the parser throw `Avvertix\DmarcReportParser\Exception\InvalidRecordException`. The exception `position`
+property tells which record is invalid, starting from 1, and `getPrevious()` returns the cause.
+
+To keep the valid records of such reports set `skipInvalidRecords`. The number of records left out is
+available in `skipped_records`.
+
+```php
+use Avvertix\DmarcReportParser\DmarcReportParser;
+use Avvertix\DmarcReportParser\ParserConfiguration;
+
+$dmarc = new DmarcReportParser(new ParserConfiguration(
+    skipInvalidRecords: true,
+));
+
+$report = $dmarc->fromFile('path/to/report.xml');
+
+$report->records;         // only the valid records, can be empty
+$report->skipped_records; // 1
+```
+
 ### DmarcReport class
 
 The [`DmarcReport`](./src/Data/DmarcReport.php) class represent the report in a fully typed manner.
@@ -155,7 +178,8 @@ DmarcReport
 ├── extra_contact_info   ?string
 ├── error                ?string             problems the receiver hit reading the policy
 ├── generator            ?string             reporting software name and version, RFC 9990
-└── extensions           list<Extension>     file level extensions, RFC 9990
+├── extensions           list<Extension>     file level extensions, RFC 9990
+└── skipped_records      int                 invalid records left out, see Invalid records
 
 Record
 ├── row                  Row                 ├── source_ip         string

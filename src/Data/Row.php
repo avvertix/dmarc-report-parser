@@ -2,6 +2,8 @@
 
 namespace Avvertix\DmarcReportParser\Data;
 
+use InvalidArgumentException;
+
 /**
  * @see RowType https://datatracker.ietf.org/doc/html/rfc7489#autoid-87
  */
@@ -29,9 +31,9 @@ final class Row
     public static function fromArray(array $row): self
     {
         return new self(
-            source_ip: $row['source_ip'],
-            count: intval($row['count'], 10),
-            policy_evaluated: PolicyEvaluated::fromArray($row['policy_evaluated']),
+            source_ip: $row['source_ip'] ?? null,
+            count: intval($row['count'] ?? throw new InvalidArgumentException('Missing count.'), 10),
+            policy_evaluated: PolicyEvaluated::fromArray($row['policy_evaluated'] ?? null),
         );
     }
 }

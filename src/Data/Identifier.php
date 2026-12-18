@@ -29,7 +29,7 @@ final class Identifier
     public static function fromArray(array $identifiers): self
     {
         return new self(
-            header_from: $identifiers['header_from'],
+            header_from: $identifiers['header_from'] ?? null,
             envelope_from: $identifiers['envelope_from'] ?? null,
             envelope_to: $identifiers['envelope_to'] ?? null,
         );

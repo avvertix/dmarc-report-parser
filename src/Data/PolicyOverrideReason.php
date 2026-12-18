@@ -18,7 +18,7 @@ final class PolicyOverrideReason
     public static function fromArray(array $policy): self
     {
         return new self(
-            type: PolicyOverrideType::fromReport($policy['type']),
+            type: PolicyOverrideType::fromReport($policy['type'] ?? null),
             comment: $policy['comment'] ?? null,
         );
     }

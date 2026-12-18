@@ -20,8 +20,8 @@ final class SpfAuthResult
     public static function fromArray(array $result): self
     {
         return new self(
-            domain: $result['domain'],
-            result: SpfResult::from($result['result']),
+            domain: $result['domain'] ?? null,
+            result: SpfResult::from($result['result'] ?? ''),
             scope: $result['scope'] ?? null,
         );
     }

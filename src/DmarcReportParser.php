@@ -172,7 +172,7 @@ final class DmarcReportParser
         // As RFC9990 makes it optional in the XML schema
         // we just populate with a default value or what we found.
         $version = trim($reader->value('feedback.version')->first() ?? '1.0');
-        
+
         // We validate only that is a decimal number according to the XML schema
         if (preg_match(self::DECIMAL_PATTERN, $version) !== 1) {
             throw new InvalidArgumentException("Invalid version identifier found. Expected a decimal number, found [{$version}]");

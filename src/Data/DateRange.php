@@ -28,6 +28,9 @@ final class DateRange
      * Create a date range from values given in an associative array
      *
      * @param  array{begin: string, end: string}  $range  Both begin and end value must be a timestamp
+     *
+     * @throws InvalidArgumentException when a timestamp is missing or invalid
+     * @throws DateRangeError when the end precedes the begin
      */
     public static function fromArray(array $range): self
     {
@@ -41,6 +44,14 @@ final class DateRange
 
         $startDate = DateTimeImmutable::createFromFormat('U', $range['begin']);
         $endDate = DateTimeImmutable::createFromFormat('U', $range['end']);
+
+        if ($startDate === false) {
+            throw new InvalidArgumentException('Invalid begin timestamp.');
+        }
+
+        if ($endDate === false) {
+            throw new InvalidArgumentException('Invalid end timestamp.');
+        }
 
         return new self(
             begin: $startDate,

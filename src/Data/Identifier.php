@@ -26,6 +26,9 @@ final class Identifier
 
     ) {}
 
+    /**
+     * @param  array<string, mixed>  $identifiers
+     */
     public static function fromArray(array $identifiers): self
     {
         return new self(

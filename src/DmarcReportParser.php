@@ -22,7 +22,7 @@ final class DmarcReportParser
     /**
      * Supported mime types for file reading
      *
-     * @var array
+     * @var list<string>
      */
     private const array SUPPORTED_MIME_TYPES = [
         'text/xml',
@@ -68,7 +68,7 @@ final class DmarcReportParser
         $mimeType = $mimeTypes->guessMimeType($path);
 
         if (! in_array($mimeType, self::SUPPORTED_MIME_TYPES)) {
-            throw new UnsupportedFormatException($mimeType, basename($path));
+            throw new UnsupportedFormatException($mimeType ?? 'unknown', basename($path));
         }
 
         if ($mimeType === 'application/zip') {
@@ -141,7 +141,7 @@ final class DmarcReportParser
      *
      * @throws DecompressionLimitException
      */
-    private function readWithinCap($stream, string $fileName): string
+    private function readWithinCap(mixed $stream, string $fileName): string
     {
         $maximum = $this->configuration->maxDecompressedBytes;
 

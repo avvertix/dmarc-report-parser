@@ -25,6 +25,9 @@ final class AuthResult
 
     ) {}
 
+    /**
+     * @param  array<string, mixed>  $result
+     */
     public static function fromArray(array $result): self
     {
         $dkimEntries = ! empty($result['dkim'] ?? null) ? (isset($result['dkim']['domain']) ? [$result['dkim']] : $result['dkim']) : [];
@@ -34,8 +37,8 @@ final class AuthResult
         $spfEntries = ! empty($result['spf'] ?? null) ? (isset($result['spf']['domain']) ? [$result['spf']] : $result['spf']) : [];
 
         return new self(
-            dkim: array_map(fn ($item) => DkimAuthResult::fromArray($item), $dkimEntries),
-            spf: array_map(fn ($item) => SpfAuthResult::fromArray($item), $spfEntries),
+            dkim: array_map(fn (array $item) => DkimAuthResult::fromArray($item), array_values($dkimEntries)),
+            spf: array_map(fn (array $item) => SpfAuthResult::fromArray($item), array_values($spfEntries)),
         );
     }
 }

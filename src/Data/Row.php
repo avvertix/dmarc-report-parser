@@ -28,6 +28,9 @@ final class Row
 
     ) {}
 
+    /**
+     * @param  array<string, mixed>  $row
+     */
     public static function fromArray(array $row): self
     {
         return new self(

@@ -40,3 +40,12 @@ it('check for begin to be before end', function () {
         'end' => '1732492800',
     ]);
 })->throws(DateRangeError::class, 'Expecting end date to be after or equal begin date.');
+
+it('check for invalid timestamps', function (string $begin, string $end, string $message) {
+    expect(fn () => DateRange::fromArray(['begin' => $begin, 'end' => $end]))
+        ->toThrow(InvalidArgumentException::class, $message);
+})->with([
+    'begin' => ['yesterday', '1732579200', 'Invalid begin timestamp.'],
+    'end' => ['1732492800', 'today', 'Invalid end timestamp.'],
+    'out of range' => ['1732492800', '99999999999999999999999', 'Invalid end timestamp.'],
+]);

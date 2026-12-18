@@ -12,7 +12,10 @@ final class DmarcReport
 {
     public function __construct(
         /**
-         * The DMARC report specification version
+         * The DMARC report specification version, as written by the reporter
+         *
+         * Both RFCs require 1.0, but any decimal number is accepted as some reporters
+         * use a different one. Defaults to 1.0 when the report does not carry it.
          */
         public readonly string $version,
 

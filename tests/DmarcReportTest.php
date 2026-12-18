@@ -439,36 +439,38 @@ it('can parse xml string', function () {
         ->toContainOnlyInstancesOf(Record::class);
 });
 
-it('checks version', function () {
-    $dmarc = new DmarcReportParser;
+it('reports the version as found', function (string $element, string $expected) {
+    $xml = str_replace('<version>1.0</version>', $element, file_get_contents('./tests/fixtures/dmarc.xml'), $replaced);
 
-    $xml = <<<'DMARC'
-    <?xml version="1.0"?>
-    <feedback xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-    <version>2.0</version>
-    <report_metadata>
-        <org_name>Enterprise Outlook</org_name>
-        <email>dmarcreport@microsoft.com</email>
-        <report_id>17265e8a413a4989bc4eef2c46ef08d0</report_id>
-        <date_range>
-        <begin>1732492800</begin>
-        <end>1732579200</end>
-        </date_range>
-    </report_metadata>
-    <policy_published>
-        <domain>a-domain.localhost</domain>
-        <adkim>s</adkim>
-        <aspf>s</aspf>
-        <p>reject</p>
-        <sp>reject</sp>
-        <pct>100</pct>
-        <fo>0</fo>
-    </policy_published>
-    </feedback>
-    DMARC;
+    expect($replaced)->toBe(1);
 
-    $dmarc->fromString($xml);
-})->throws(InvalidArgumentException::class, 'Unexpected version identifier found. Expected 1.0, found [2.0]');
+    $report = (new DmarcReportParser)->fromString($xml);
+
+    expect($report->version)->toBe($expected)
+        ->and($report->records)->toHaveCount(2);
+})->with([
+    'expected' => ['<version>1.0</version>', '1.0'],
+    'without decimals' => ['<version>1</version>', '1'],
+    'lower' => ['<version>0.1</version>', '0.1'],
+    'higher' => ['<version>2.0</version>', '2.0'],
+    'surrounded by spaces' => ["<version>\n 1.0 </version>", '1.0'],
+    'missing' => ['', '1.0'],
+]);
+
+it('refuses a version that is not a decimal', function (string $element, string $found) {
+    $xml = str_replace('<version>1.0</version>', $element, file_get_contents('./tests/fixtures/dmarc.xml'), $replaced);
+
+    expect($replaced)->toBe(1);
+
+    expect(fn () => (new DmarcReportParser)->fromString($xml))
+        ->toThrow(InvalidArgumentException::class, "Invalid version identifier found. Expected a decimal number, found [{$found}]");
+})->with([
+    'text' => ['<version>draft</version>', 'draft'],
+    'semantic version' => ['<version>1.0.0</version>', '1.0.0'],
+    'exponent' => ['<version>1e0</version>', '1e0'],
+    'blank' => ['<version> </version>', ''],
+    'self closing' => ['<version/>', ''],
+]);
 
 it('refuse to parse a txt file', function () {
     $dmarc = new DmarcReportParser;
